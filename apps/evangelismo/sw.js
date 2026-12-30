@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "adb-ns-evangelismo-v2";
+const CACHE_NAME = "adb-ns-evangelismo-v3";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
