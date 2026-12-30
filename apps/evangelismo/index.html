@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#003661">
+  <meta name="description" content="Registro simples de contatos do evangelismo da ADB Nova Suíça.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Evangelismo">
+  <title>Evangelismo — ADB Nova Suíça</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/logo.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icons/logo.svg" alt="Emblema ADB Nova Suíça" class="brand-logo" width="44" height="44">
+        <div class="brand-text">
+          <h1 class="brand-title">Evangelismo</h1>
+          <p class="brand-subtitle">ADB Nova Suíça</p>
+        </div>
+      </div>
+      <div id="offline-banner" class="offline-pill" role="status" aria-live="polite" hidden>
+        Sem internet — salvando no aparelho
+      </div>
+    </header>
+
+    <nav class="tab-nav" aria-label="Navegação principal">
+      <button type="button" class="tab-btn is-active" data-tab="novo" aria-selected="true" aria-controls="view-novo">
+        Novo
+      </button>
+      <button type="button" class="tab-btn" data-tab="pendentes" aria-selected="false" aria-controls="view-pendentes">
+        <span>Pendentes</span>
+        <span id="pending-badge" class="badge" aria-label="quantidade de pendentes">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="enviados" aria-selected="false" aria-controls="view-enviados">
+        Enviados
+      </button>
+      <button type="button" class="tab-btn" data-tab="ajustes" aria-selected="false" aria-controls="view-ajustes">
+        Ajustes
+      </button>
+    </nav>
+
+    <main class="app-main">
+      <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- VIEW: NOVO -->
+      <section id="view-novo" class="view-section" aria-labelledby="heading-novo">
+        <h2 id="heading-novo" class="section-title">Novo contato</h2>
+
+        <form id="contact-form" class="card form-card" novalidate>
+          <div class="field">
+            <label for="input-name" class="field-label">Nome</label>
+            <input
+              id="input-name"
+              name="name"
+              type="text"
+              class="field-input"
+              placeholder="Nome da pessoa"
+              autocomplete="name"
+              required
+            >
+            <p id="error-name" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="input-phone" class="field-label">Telefone / WhatsApp</label>
+            <input
+              id="input-phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              class="field-input"
+              placeholder="(DD) número com DDD"
+              autocomplete="tel"
+              maxlength="16"
+              required
+            >
+            <p id="error-phone" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="input-instagram" class="field-label">Instagram (opcional)</label>
+            <input
+              id="input-instagram"
+              name="instagram"
+              type="text"
+              class="field-input"
+              placeholder="@usuario"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            >
+          </div>
+
+          <div id="duplicate-warning" class="warning-box" role="alert" hidden>
+            <p id="duplicate-warning-text" class="warning-text"></p>
+            <label class="checkbox-card warning-checkbox">
+              <input id="confirm-duplicate" type="checkbox" class="checkbox-input">
+              <span class="checkbox-label">Salvar mesmo assim</span>
+            </label>
+          </div>
+
+          <label class="checkbox-card" for="input-consent">
+            <input id="input-consent" name="consent" type="checkbox" class="checkbox-input" required>
+            <span class="checkbox-label">A pessoa aceitou informar estes dados</span>
+          </label>
+          <p id="error-consent" class="field-error" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-block">Salvar contato</button>
+        </form>
+      </section>
+
+      <!-- VIEW: PENDENTES -->
+      <section id="view-pendentes" class="view-section" aria-labelledby="heading-pendentes" hidden>
+        <div class="section-header">
+          <h2 id="heading-pendentes" class="section-title">
+            Pendentes (<span id="pending-header-count">0</span>)
+          </h2>
+          <button type="button" id="btn-send-batch" class="btn btn-primary btn-block" hidden>
+            Enviar em lote
+          </button>
+          <p id="batch-hint" class="helper-text" hidden></p>
+        </div>
+
+        <div id="pending-missing-dest" class="warning-box" hidden>
+          <p class="warning-text">Defina o número de destino em Ajustes antes de enviar pelo WhatsApp.</p>
+          <button type="button" id="btn-go-settings-banner" class="btn btn-secondary btn-block">
+            Ir para Ajustes
+          </button>
+        </div>
+
+        <div id="pending-list" class="contact-list"></div>
+
+        <div id="pending-empty" class="empty-state card" hidden>
+          <p class="empty-title">Nenhum contato pendente.</p>
+          <p class="empty-text">Os novos contatos salvos aparecerão aqui até você confirmar o envio.</p>
+        </div>
+      </section>
+
+      <!-- VIEW: ENVIADOS -->
+      <section id="view-enviados" class="view-section" aria-labelledby="heading-enviados" hidden>
+        <div class="section-header">
+          <h2 id="heading-enviados" class="section-title">
+            Enviados (<span id="sent-header-count">0</span>)
+          </h2>
+          <button type="button" id="btn-clear-sent" class="btn btn-danger-outline btn-block" hidden>
+            Limpar histórico
+          </button>
+        </div>
+
+        <div id="sent-list" class="contact-list"></div>
+
+        <div id="sent-empty" class="empty-state card" hidden>
+          <p class="empty-title">Nenhum envio confirmado ainda.</p>
+          <p class="empty-text">Um contato só aparece aqui depois que você confirma o envio no WhatsApp.</p>
+        </div>
+      </section>
+
+      <!-- VIEW: AJUSTES -->
+      <section id="view-ajustes" class="view-section" aria-labelledby="heading-ajustes" hidden>
+        <h2 id="heading-ajustes" class="section-title">Ajustes</h2>
+
+        <form id="settings-form" class="card form-card" novalidate>
+          <p class="helper-text">
+            Estes dados ficam salvos apenas neste aparelho e facilitam o envio pelo WhatsApp.
+          </p>
+
+          <div class="field">
+            <label for="settings-evangelist" class="field-label">Seu nome (evangelista)</label>
+            <input
+              id="settings-evangelist"
+              name="evangelistName"
+              type="text"
+              class="field-input"
+              placeholder="Seu nome"
+              autocomplete="name"
+            >
+          </div>
+
+          <div class="field">
+            <label for="settings-destination" class="field-label">WhatsApp de destino</label>
+            <input
+              id="settings-destination"
+              name="destinationPhone"
+              type="tel"
+              inputmode="tel"
+              class="field-input"
+              placeholder="(DD) número com DDD"
+              maxlength="16"
+            >
+            <p class="helper-text">Número da igreja ou equipe que receberá as mensagens.</p>
+            <p id="error-destination" class="field-error" hidden></p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Salvar ajustes</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: EDITAR CONTATO -->
+  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" hidden>
+    <div class="modal-card">
+      <h3 id="edit-modal-title" class="modal-title">Editar contato</h3>
+      <form id="edit-form" class="form-card" novalidate>
+        <div class="field">
+          <label for="edit-name" class="field-label">Nome</label>
+          <input id="edit-name" type="text" class="field-input" placeholder="Nome da pessoa" required>
+          <p id="edit-error-name" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="edit-phone" class="field-label">Telefone / WhatsApp</label>
+          <input
+            id="edit-phone"
+            type="tel"
+            inputmode="tel"
+            class="field-input"
+            placeholder="(DD) número com DDD"
+            maxlength="16"
+            required
+          >
+          <p id="edit-error-phone" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="edit-instagram" class="field-label">Instagram (opcional)</label>
+          <input
+            id="edit-instagram"
+            type="text"
+            class="field-input"
+            placeholder="@usuario"
+            autocapitalize="none"
+            spellcheck="false"
+          >
+        </div>
+
+        <div id="edit-duplicate-warning" class="warning-box" role="alert" hidden>
+          <p id="edit-duplicate-warning-text" class="warning-text"></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-block">Salvar alterações</button>
+          <button type="button" id="btn-edit-cancel" class="btn btn-secondary btn-block">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAÇÃO GENÉRICA -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-card">
+      <h3 id="confirm-modal-title" class="modal-title"></h3>
+      <p id="confirm-modal-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-confirm-accept" class="btn btn-primary btn-block"></button>
+        <button type="button" id="btn-confirm-cancel" class="btn btn-secondary btn-block"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
