@@ -23,6 +23,7 @@
     sent: []
   };
 
+  let storageLoadWarning = "";
   let state = loadState();
   let editingId = null;
   let confirmCallback = null;
@@ -96,6 +97,32 @@
   const btnConfirmCancel = document.getElementById("btn-confirm-cancel");
 
   /* -------------------- Storage -------------------- */
+  function isValidContactRecord(item) {
+    return Boolean(
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      typeof item.id === "string" &&
+      item.id.trim().length > 0 &&
+      typeof item.name === "string" &&
+      item.name.trim().length > 0 &&
+      typeof item.phoneDigits === "string" &&
+      item.phoneDigits.trim().length > 0
+    );
+  }
+
+  function sanitizeContactList(list) {
+    if (!Array.isArray(list)) {
+      storageLoadWarning = "Alguns dados salvos neste aparelho estavam em formato inválido e foram ignorados.";
+      return [];
+    }
+    const validItems = list.filter(isValidContactRecord);
+    if (validItems.length !== list.length) {
+      storageLoadWarning = "Alguns contatos salvos neste aparelho estavam incompletos e foram ignorados.";
+    }
+    return validItems;
+  }
+
   function loadState() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -103,8 +130,12 @@
         return cloneDefaultState();
       }
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        storageLoadWarning = "Não foi possível ler os dados salvos anteriormente. Revise sua lista antes de salvar novos contatos.";
         return cloneDefaultState();
+      }
+      if (parsed.version !== undefined && parsed.version !== 1) {
+        storageLoadWarning = "Os dados salvos usavam uma versão diferente. Revise sua lista antes de continuar.";
       }
       return {
         version: 1,
@@ -116,10 +147,11 @@
             ? parsed.settings.destinationPhone
             : ""
         },
-        pending: Array.isArray(parsed.pending) ? parsed.pending : [],
-        sent: Array.isArray(parsed.sent) ? parsed.sent : []
+        pending: sanitizeContactList(parsed.pending),
+        sent: sanitizeContactList(parsed.sent)
       };
     } catch (_err) {
+      storageLoadWarning = "Não foi possível ler os dados salvos anteriormente neste aparelho. Eles podem estar corrompidos.";
       return cloneDefaultState();
     }
   }
@@ -134,6 +166,19 @@
       pending: [],
       sent: []
     };
+  }
+
+  function snapshotState() {
+    return {
+      version: state.version,
+      settings: Object.assign({}, state.settings),
+      pending: state.pending.map((item) => Object.assign({}, item)),
+      sent: state.sent.map((item) => Object.assign({}, item))
+    };
+  }
+
+  function restoreState(snapshot) {
+    state = snapshot;
   }
 
   function saveState() {
@@ -156,9 +201,6 @@
     if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
       digits = digits.slice(2);
     }
-    if (digits.length > 11) {
-      digits = digits.slice(0, 11);
-    }
     return digits;
   }
 
@@ -166,6 +208,9 @@
     const digits = normalizePhoneDigits(value);
     if (digits.length === 0) {
       return "";
+    }
+    if (digits.length > 11) {
+      return digits;
     }
     if (digits.length <= 2) {
       return "(" + digits;
@@ -198,7 +243,18 @@
   }
 
   function normalizeInstagram(value) {
-    const cleaned = String(value || "").replace(/\s+/g, "").replace(/@+/g, "");
+    let raw = String(value || "").trim();
+    if (!raw) {
+      return "";
+    }
+    raw = raw.replace(/^https?:\/\/(?:www\.)?instagram\.com\//i, "");
+    raw = raw.replace(/^(?:www\.)?instagram\.com\//i, "");
+    raw = raw.split(/[?#]/)[0];
+    raw = raw.replace(/^\/+|\/+$/g, "");
+    if (raw.includes("/")) {
+      raw = raw.split("/")[0];
+    }
+    const cleaned = raw.replace(/\s+/g, "").replace(/@+/g, "");
     if (!cleaned) {
       return "";
     }
@@ -232,18 +288,19 @@
   }
 
   function getPhoneOccurrences(phoneDigits, excludeId) {
-    if (!phoneDigits || phoneDigits.length < 10) {
+    const targetDigits = normalizePhoneDigits(phoneDigits);
+    if (!targetDigits || (targetDigits.length !== 10 && targetDigits.length !== 11)) {
       return { pendingCount: 0, sentCount: 0 };
     }
     let pendingCount = 0;
     let sentCount = 0;
     for (const item of state.pending) {
-      if (item.id !== excludeId && item.phoneDigits === phoneDigits) {
+      if (item.id !== excludeId && normalizePhoneDigits(item.phoneDigits) === targetDigits) {
         pendingCount += 1;
       }
     }
     for (const item of state.sent) {
-      if (item.id !== excludeId && item.phoneDigits === phoneDigits) {
+      if (item.id !== excludeId && normalizePhoneDigits(item.phoneDigits) === targetDigits) {
         sentCount += 1;
       }
     }
@@ -311,7 +368,7 @@
   }
 
   /* -------------------- UI Helpers -------------------- */
-  function showFeedback(message, type) {
+  function showFeedback(message, type, persistent) {
     if (feedbackTimer) {
       window.clearTimeout(feedbackTimer);
       feedbackTimer = null;
@@ -326,9 +383,11 @@
       feedbackBanner.classList.add("is-error");
     }
     feedbackBanner.hidden = false;
-    feedbackTimer = window.setTimeout(() => {
-      feedbackBanner.hidden = true;
-    }, 5000);
+    if (!persistent) {
+      feedbackTimer = window.setTimeout(() => {
+        feedbackBanner.hidden = true;
+      }, 5000);
+    }
   }
 
   function updateOfflineBanner() {
@@ -643,6 +702,7 @@
       cancelLabel: "Ainda não",
       danger: false,
       onAccept: () => {
+        const snapshot = snapshotState();
         const idx = state.pending.findIndex((item) => item.id === contact.id);
         if (idx === -1) {
           return;
@@ -653,6 +713,10 @@
         if (saveState()) {
           renderPending();
           showFeedback("Contato movido para Enviados.", "success");
+        } else {
+          restoreState(snapshot);
+          renderPending();
+          renderSent();
         }
       }
     });
@@ -679,6 +743,7 @@
       cancelLabel: "Manter em Pendentes",
       danger: false,
       onAccept: () => {
+        const snapshot = snapshotState();
         const now = new Date().toISOString();
         const movedIds = new Set(batchSnapshot.map((item) => item.id));
         const moved = state.pending
@@ -689,6 +754,10 @@
         if (saveState()) {
           renderPending();
           showFeedback(moved.length + " contatos movidos para Enviados.", "success");
+        } else {
+          restoreState(snapshot);
+          renderPending();
+          renderSent();
         }
       }
     });
@@ -702,10 +771,14 @@
       cancelLabel: "Cancelar",
       danger: true,
       onAccept: () => {
+        const snapshot = snapshotState();
         state.pending = state.pending.filter((item) => item.id !== contact.id);
         if (saveState()) {
           renderPending();
           showFeedback("Contato excluído.", "success");
+        } else {
+          restoreState(snapshot);
+          renderPending();
         }
       }
     });
@@ -722,10 +795,14 @@
       cancelLabel: "Cancelar",
       danger: true,
       onAccept: () => {
+        const snapshot = snapshotState();
         state.sent = [];
         if (saveState()) {
           renderSent();
           showFeedback("Histórico de enviados limpo.", "success");
+        } else {
+          restoreState(snapshot);
+          renderSent();
         }
       }
     });
@@ -841,9 +918,12 @@
       consentStatement: CONSENT_STATEMENT
     };
 
+    const snapshot = snapshotState();
     state.pending.unshift(contact);
     if (!saveState()) {
-      state.pending.shift();
+      restoreState(snapshot);
+      updateCounters();
+      renderPending();
       return;
     }
 
@@ -892,6 +972,7 @@
       return;
     }
 
+    const snapshot = snapshotState();
     state.pending[idx] = Object.assign({}, state.pending[idx], {
       name: name,
       phoneDigits: phoneDigits,
@@ -903,6 +984,9 @@
       closeEditModal();
       renderPending();
       showFeedback("Contato atualizado.", "success");
+    } else {
+      restoreState(snapshot);
+      renderPending();
     }
   });
 
@@ -921,11 +1005,15 @@
     }
     setFieldError(settingsDestination, errorDestination, "");
 
+    const snapshot = snapshotState();
     state.settings.evangelistName = evangelistName;
     state.settings.destinationPhone = destDigits;
     if (saveState()) {
       renderPending();
       showFeedback("Ajustes salvos neste aparelho.", "success");
+    } else {
+      restoreState(snapshot);
+      renderPending();
     }
   });
 
@@ -983,4 +1071,7 @@
   renderPending();
   renderSent();
   renderSettings();
+  if (storageLoadWarning) {
+    showFeedback(storageLoadWarning, "warning", true);
+  }
 })();

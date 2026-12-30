@@ -10,15 +10,15 @@
   <meta name="apple-mobile-web-app-title" content="Evangelismo">
   <title>Evangelismo — ADB Nova Suíça</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/logo.svg">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
       <div class="brand">
-        <img src="./icons/logo.svg" alt="Emblema ADB Nova Suíça" class="brand-logo" width="44" height="44">
+        <img src="./icons/logo.png" alt="Logo ADB Nova Suíça" class="brand-logo" width="48" height="48">
         <div class="brand-text">
           <h1 class="brand-title">Evangelismo</h1>
           <p class="brand-subtitle">ADB Nova Suíça</p>
@@ -29,18 +29,18 @@
       </div>
     </header>
 
-    <nav class="tab-nav" aria-label="Navegação principal">
-      <button type="button" class="tab-btn is-active" data-tab="novo" aria-selected="true" aria-controls="view-novo">
+    <nav class="tab-nav" role="tablist" aria-label="Navegação principal">
+      <button type="button" id="tab-novo" role="tab" class="tab-btn is-active" data-tab="novo" aria-selected="true" aria-controls="view-novo">
         Novo
       </button>
-      <button type="button" class="tab-btn" data-tab="pendentes" aria-selected="false" aria-controls="view-pendentes">
+      <button type="button" id="tab-pendentes" role="tab" class="tab-btn" data-tab="pendentes" aria-selected="false" aria-controls="view-pendentes">
         <span>Pendentes</span>
         <span id="pending-badge" class="badge" aria-label="quantidade de pendentes">0</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="enviados" aria-selected="false" aria-controls="view-enviados">
+      <button type="button" id="tab-enviados" role="tab" class="tab-btn" data-tab="enviados" aria-selected="false" aria-controls="view-enviados">
         Enviados
       </button>
-      <button type="button" class="tab-btn" data-tab="ajustes" aria-selected="false" aria-controls="view-ajustes">
+      <button type="button" id="tab-ajustes" role="tab" class="tab-btn" data-tab="ajustes" aria-selected="false" aria-controls="view-ajustes">
         Ajustes
       </button>
     </nav>
@@ -49,7 +49,7 @@
       <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
 
       <!-- VIEW: NOVO -->
-      <section id="view-novo" class="view-section" aria-labelledby="heading-novo">
+      <section id="view-novo" class="view-section" role="tabpanel" aria-labelledby="tab-novo">
         <h2 id="heading-novo" class="section-title">Novo contato</h2>
 
         <form id="contact-form" class="card form-card" novalidate>
@@ -77,7 +77,6 @@
               class="field-input"
               placeholder="(DD) número com DDD"
               autocomplete="tel"
-              maxlength="16"
               required
             >
             <p id="error-phone" class="field-error" hidden></p>
@@ -116,7 +115,7 @@
       </section>
 
       <!-- VIEW: PENDENTES -->
-      <section id="view-pendentes" class="view-section" aria-labelledby="heading-pendentes" hidden>
+      <section id="view-pendentes" class="view-section" role="tabpanel" aria-labelledby="tab-pendentes" hidden>
         <div class="section-header">
           <h2 id="heading-pendentes" class="section-title">
             Pendentes (<span id="pending-header-count">0</span>)
@@ -143,7 +142,7 @@
       </section>
 
       <!-- VIEW: ENVIADOS -->
-      <section id="view-enviados" class="view-section" aria-labelledby="heading-enviados" hidden>
+      <section id="view-enviados" class="view-section" role="tabpanel" aria-labelledby="tab-enviados" hidden>
         <div class="section-header">
           <h2 id="heading-enviados" class="section-title">
             Enviados (<span id="sent-header-count">0</span>)
@@ -162,7 +161,7 @@
       </section>
 
       <!-- VIEW: AJUSTES -->
-      <section id="view-ajustes" class="view-section" aria-labelledby="heading-ajustes" hidden>
+      <section id="view-ajustes" class="view-section" role="tabpanel" aria-labelledby="tab-ajustes" hidden>
         <h2 id="heading-ajustes" class="section-title">Ajustes</h2>
 
         <form id="settings-form" class="card form-card" novalidate>
@@ -191,7 +190,6 @@
               inputmode="tel"
               class="field-input"
               placeholder="(DD) número com DDD"
-              maxlength="16"
             >
             <p class="helper-text">Número da igreja ou equipe que receberá as mensagens.</p>
             <p id="error-destination" class="field-error" hidden></p>
@@ -222,7 +220,6 @@
             inputmode="tel"
             class="field-input"
             placeholder="(DD) número com DDD"
-            maxlength="16"
             required
           >
           <p id="edit-error-phone" class="field-error" hidden></p>

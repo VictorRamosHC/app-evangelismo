@@ -1,16 +1,18 @@
 "use strict";
 
-const CACHE_NAME = "adb-ns-evangelismo-v1";
+const CACHE_NAME = "adb-ns-evangelismo-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.json",
-  "./icons/logo.svg",
+  "./icons/logo.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-512-maskable.png"
+  "./icons/icon-512-maskable.png",
+  "./icons/apple-touch-icon.png",
+  "./icons/favicon-32.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -25,7 +27,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith("adb-ns-evangelismo-") && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )

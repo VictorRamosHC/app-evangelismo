@@ -28,17 +28,17 @@ Nenhum número de telefone fica gravado no código. Todas as configurações e c
 
 Os dados salvos são apenas texto curto (contatos pendentes, histórico de enviados e ajustes do aparelho). O `localStorage` oferece gravação síncrona, leve, sem dependências externas e confiável offline em navegadores móveis, com tratamento de erro para leitura/escrita.
 
-## Substituir o logo e os ícones oficiais
+## Logo e ícones oficiais
 
-Os arquivos atuais em `apps/evangelismo/icons/` foram criados provisoriamente nas cores oficiais (branco `#FFFFFF` e azul-marinho `#003661`):
+O aplicativo utiliza o **logo oficial da ADB Nova Suíça** enviado pelo usuário, em azul-marinho `#003661` e branco `#FFFFFF`, sem neon e sem halo:
 
-- `icons/logo.svg` — emblema exibido no cabeçalho
+- `icons/logo.png` — logo exibido no cabeçalho (`256×256`)
 - `icons/icon-192.png` — ícone `192×192`
 - `icons/icon-512.png` — ícone `512×512`
-- `icons/icon-512-maskable.png` — ícone `512×512` com margem de segurança para Android
-
-Para usar o logo oficial da ADB Nova Suíça, basta substituir esses quatro arquivos mantendo os mesmos nomes e dimensões.
+- `icons/icon-512-maskable.png` — ícone `512×512` com margem de segurança para Android (`maskable`)
+- `icons/apple-touch-icon.png` — ícone para tela inicial do iPhone (`180×180`)
+- `icons/favicon-32.png` — favicon do navegador (`32×32`)
 
 ## Nota sobre origem do repositório
 
-O repositório original `conect-church` (onde ficariam `docs/GOAL_ADB_NOVA_SUICA.md`, `.agents/rules/` e o logo oficial) não estava acessível neste ambiente. Conforme instrução do usuário, este app foi entregue em `VictorRamosHC/app-evangelismo` mantendo o caminho `apps/evangelismo/`.
+O repositório original `conect-church` (onde ficariam `docs/GOAL_ADB_NOVA_SUICA.md` e `.agents/rules/`) não estava acessível neste ambiente. Conforme instrução do usuário, este app foi entregue em `VictorRamosHC/app-evangelismo` mantendo o caminho `apps/evangelismo/`.
